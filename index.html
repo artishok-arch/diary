@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b6f5a">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Дневник питания</title>
+<meta name="claude:search" content="Дневник питания со счётчиком калорий, БЖУ, витаминов и минералов. Рассчитывает норму, ведёт приёмы пищи, большую базу продуктов, вес, замеры, давление и сахар. Данные хранятся в браузере. Похож на «Мой здоровый рацион», MyFitnessPal или FatSecret.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
+<style>
+:root{--bg:#f2f5f0;--card:#fff;--ink:#1b2a24;--mute:#6a7b73;--line:#dde5df;--acc:#2b6f5a;--acc2:#e9f2ee;--warn:#c4532d;--track:#e3eae5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a16;--card:#1b2620;--ink:#e8f0ec;--mute:#93a49b;--line:#2b3932;--acc:#5fc4a2;--acc2:#21332b;--warn:#f08a61;--track:#2a372f}}
+:root[data-theme="dark"]{--bg:#121a16;--card:#1b2620;--ink:#e8f0ec;--mute:#93a49b;--line:#2b3932;--acc:#5fc4a2;--acc2:#21332b;--warn:#f08a61;--track:#2a372f}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Onest,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+h1,.num{font-family:Unbounded,Onest,system-ui,sans-serif;font-weight:500}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.nav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.nav .d{text-align:center}
+.nav .d b{display:block;font-size:17px;font-weight:600}
+.nav .d a{font-size:13px;color:var(--acc);cursor:pointer;text-decoration:underline}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}
+.ringwrap{display:flex;align-items:center;gap:18px}
+.ring{position:relative;width:150px;height:150px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .c .num{font-size:26px}
+.ring .c span{font-size:12px;color:var(--mute)}
+.macros{flex:1;display:grid;gap:10px}
+.m{font-size:13px;color:var(--mute)}
+.m b{color:var(--ink);font-weight:600;font-size:15px}
+.bar{height:6px;border-radius:3px;background:var(--track);margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc)}
+.goalrow{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;color:var(--mute)}
+.goalrow input{width:84px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{background:var(--acc);color:var(--bg);border:0;border-radius:12px;min-height:46px;padding:0 18px;font:600 16px Onest,system-ui,sans-serif;cursor:pointer;width:100%}
+:root:not([data-theme="dark"]) .btn{color:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#10201a}}
+.form{display:grid;gap:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+label{font-size:12px;color:var(--mute);display:block;margin-bottom:3px}
+.meal h2{font-size:15px;margin:0 0 6px;display:flex;justify-content:space-between;font-weight:600}
+.meal h2 span{color:var(--mute);font-weight:400}
+.it{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.it .n{flex:1;min-width:0}
+.it .n div{overflow:hidden;text-overflow:ellipsis}
+.it .n small{color:var(--mute);font-size:12px}
+.it .k{font-weight:600;white-space:nowrap}
+.it button{border:0;background:none;color:var(--mute);font-size:22px;width:36px;height:36px;cursor:pointer;border-radius:50%}
+.empty{color:var(--mute);font-size:14px;margin:0}
+.week{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:6px}
+.week div{flex:1;text-align:center;font-size:11px;color:var(--mute);display:flex;flex-direction:column;justify-content:flex-end;height:100%;cursor:pointer}
+.week i{display:block;background:var(--acc);border-radius:6px 6px 2px 2px;min-height:3px;margin-bottom:4px}
+.week .over i{background:var(--warn)}
+.week .sel{color:var(--ink);font-weight:600}
+h3{margin:0 0 4px;font-size:15px}
+.sub{font-size:13px;color:var(--mute);margin:0 0 10px}
+.note{font-size:12px;color:var(--mute);text-align:center}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:6px;margin-bottom:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px}
+.tabs button{flex:1;min-height:40px;border:0;border-radius:10px;background:none;color:var(--mute);font:500 15px Onest,system-ui,sans-serif;cursor:pointer}
+.tabs button.on{background:var(--acc2);color:var(--ink);font-weight:600}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.pick{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;padding:10px 2px;min-height:44px;cursor:pointer}
+.pick small{color:var(--mute);white-space:nowrap}
+.chart svg{width:100%;height:auto;display:block}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+</style>
+</head>
+<body>
+<main>
+  <div class="nav">
+    <button id="prev" aria-label="Предыдущий день">‹</button>
+    <div class="d"><b id="dl"></b><a id="today" hidden>Сегодня</a></div>
+    <button id="next" aria-label="Следующий день">›</button>
+  </div>
+
+  <nav class="tabs" aria-label="Разделы"><button data-t="food" class="on" aria-pressed="true">Питание</button><button data-t="health" aria-pressed="false">Здоровье</button></nav>
+  <div id="t-food">
+  <section class="card">
+    <div class="ringwrap">
+      <div class="ring">
+        <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--track)" stroke-width="12"/><circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--acc)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"/></svg>
+        <div class="c"><div class="num" id="tot">0</div><span id="left"></span></div>
+      </div>
+      <div class="macros" id="macros"></div>
+    </div>
+    <div class="goalrow">Норма в день, ккал <input id="goal" type="number" inputmode="numeric" min="500" max="10000" step="50"></div>
+  </section>
+
+  <details class="card" id="norm">
+    <summary>Рассчитать мою норму</summary>
+    <div class="form" style="margin-top:12px">
+      <div class="row2"><div><label for="ns">Пол</label><select id="ns"><option value="f">Женский</option><option value="m">Мужской</option></select></div><div><label for="na">Возраст, лет</label><input id="na" type="number" inputmode="numeric" min="14" max="100"></div></div>
+      <div class="row2"><div><label for="nh">Рост, см</label><input id="nh" type="number" inputmode="numeric" min="100" max="250"></div><div><label for="nw">Вес, кг</label><input id="nw" type="number" inputmode="decimal" min="30" max="300"></div></div>
+      <div><label for="nact">Активность</label><select id="nact"><option value="1.2">Сидячая, почти без тренировок</option><option value="1.375">Лёгкая, 1–3 тренировки в неделю</option><option value="1.55" selected>Умеренная, 3–5 тренировок</option><option value="1.725">Высокая, 6–7 тренировок</option></select></div>
+      <div><label for="ngoal">Цель</label><select id="ngoal"><option value="0.85">Снизить вес</option><option value="1" selected>Поддерживать вес</option><option value="1.1">Набрать вес</option></select></div>
+      <button class="btn" id="ncalc">Рассчитать и применить</button>
+      <p class="empty" id="nerr" role="alert" style="color:var(--warn)" hidden></p>
+      <p class="sub" id="nres" style="margin:0"></p>
+      <p class="note" style="text-align:left">Ориентировочный расчёт по формуле Миффлина — Сан-Жеора, белки, жиры и углеводы делятся как 20/30/50% калорий. Это не заменяет консультацию врача или диетолога.</p>
+    </div>
+  </details>
+
+  <details class="card" id="mine">
+    <summary>Добавить свой продукт в базу</summary>
+    <div class="form" style="margin-top:12px">
+      <div><label for="mnm">Название</label><input id="mnm" type="text" autocomplete="off" placeholder="Мой протеиновый йогурт"></div>
+      <p class="sub" style="margin:0">Значения на 100 г продукта, как на упаковке.</p>
+      <div class="row2"><div><label for="mk">Калории, ккал</label><input id="mk" type="number" inputmode="decimal" min="0"></div><div><label for="mp">Белки, г</label><input id="mp" type="number" inputmode="decimal" min="0"></div></div>
+      <div class="row2"><div><label for="mf">Жиры, г</label><input id="mf" type="number" inputmode="decimal" min="0"></div><div><label for="mc">Углеводы, г</label><input id="mc" type="number" inputmode="decimal" min="0"></div></div>
+      <button class="btn" id="madd">Сохранить в мои продукты</button>
+      <p class="empty" id="merr" role="alert" style="color:var(--warn)" hidden></p>
+      <div id="mlist"></div>
+    </div>
+  </details>
+
+  <section class="card">
+    <h3>Добавить еду</h3>
+    <div class="form">
+      <div><label for="q">Найти в базе продуктов</label><input id="q" type="search" placeholder="Гречка, яйцо, банан…" autocomplete="off"></div>
+      <div id="res"></div>
+      <div id="gr" class="row2" hidden><div><label for="g">Вес порции, г</label><input id="g" type="number" inputmode="decimal" min="1" value="100"></div><div id="per" style="align-self:end;font-size:13px;color:var(--mute)"></div></div>
+      <div class="row2">
+        <div><label for="meal">Приём пищи</label>
+          <select id="meal"><option value="b">Завтрак</option><option value="b2">Второй завтрак</option><option value="l">Обед</option><option value="a">Полдник</option><option value="d">Ужин</option><option value="s">Перекус</option></select></div>
+        <div><label for="kcal">Калории, ккал</label><input id="kcal" type="number" inputmode="numeric" min="0" placeholder="350"></div>
+      </div>
+      <div><label for="name">Название</label><input id="name" type="text" list="recent" placeholder="Овсянка с бананом" autocomplete="off"><datalist id="recent"></datalist></div>
+      <div class="row3">
+        <div><label for="p">Белки, г</label><input id="p" type="number" inputmode="decimal" min="0" placeholder="—"></div>
+        <div><label for="f">Жиры, г</label><input id="f" type="number" inputmode="decimal" min="0" placeholder="—"></div>
+        <div><label for="c">Углеводы, г</label><input id="c" type="number" inputmode="decimal" min="0" placeholder="—"></div>
+      </div>
+      <button class="btn" id="add">Добавить</button>
+      <p class="empty" id="err" role="alert" style="color:var(--warn)" hidden></p>
+    </div>
+  </section>
+
+  <section class="card" id="meals"></section>
+
+  <section class="card">
+    <h3>Витамины и минералы</h3>
+    <p class="sub" id="mcov">Считаются по продуктам из базы. Нормы для взрослого, ориентировочные.</p>
+    <div id="mn"></div>
+    <details style="margin-top:14px"><summary>Справочник: нормы и источники</summary><div id="mref" style="margin-top:8px"></div></details>
+  </section>
+
+  <section class="card">
+    <h3>Неделя</h3>
+    <p class="sub">Нажмите на столбец, чтобы открыть день.</p>
+    <div class="week" id="week"></div>
+  </section>
+  </div>
+
+  <div id="t-health" hidden>
+  <section class="card">
+    <h3>Вес и замеры</h3>
+    <p class="sub">Записывается на выбранный день.</p>
+    <div class="form">
+      <div class="row2"><div><label for="wk">Вес, кг</label><input id="wk" type="number" inputmode="decimal" min="0" step="0.1"></div><div><label for="ww">Талия, см</label><input id="ww" type="number" inputmode="decimal" min="0"></div></div>
+      <div class="row2"><div><label for="wh">Бёдра, см</label><input id="wh" type="number" inputmode="decimal" min="0"></div><div><label for="wc">Грудь, см</label><input id="wc" type="number" inputmode="decimal" min="0"></div></div>
+      <button class="btn" id="wsave">Сохранить замеры</button>
+      <p class="empty" id="werr" role="alert" style="color:var(--warn)" hidden></p>
+    </div>
+    <p class="sub" id="wsum" style="margin-top:12px"></p>
+    <div class="chart" id="wchart"></div>
+  </section>
+
+  <section class="card">
+    <h3>Давление, пульс и сахар</h3>
+    <p class="sub">Запись сохраняется на выбранный день с текущим временем.</p>
+    <div class="form">
+      <div class="row2"><div><label for="hs">Давление верхнее</label><input id="hs" type="number" inputmode="numeric" min="0"></div><div><label for="hd">Давление нижнее</label><input id="hd" type="number" inputmode="numeric" min="0"></div></div>
+      <div class="row2"><div><label for="hp">Пульс, уд/мин</label><input id="hp" type="number" inputmode="numeric" min="0"></div><div><label for="hg">Сахар крови, ммоль/л</label><input id="hg" type="number" inputmode="decimal" min="0" step="0.1"></div></div>
+      <button class="btn" id="hadd">Добавить запись</button>
+      <p class="empty" id="herr" role="alert" style="color:var(--warn)" hidden></p>
+    </div>
+    <div id="hl" style="margin-top:10px"></div>
+  </section>
+  </div>
+
+
+  
+  <p class="note">Данные хранятся только в этом браузере.</p>
+</main>
+
+<script>
+(function(){
+var KEY='food-diary-v1';
+var MEALS=[['b','Завтрак'],['b2','Второй завтрак'],['l','Обед'],['a','Полдник'],['d','Ужин'],['s','Перекус']];
+var S={goal:2000,items:[]};
+try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.items){S=o;}}}catch(e){}
+if(!S.weights)S.weights=[];if(!S.health)S.health=[];if(!S.custom)S.custom=[];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function $(id){return document.getElementById(id);}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function parse(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2]);}
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function num(v){var n=parseFloat(v);return isFinite(n)&&n>0?n:0;}
+var cur=iso(new Date());
+var hr=new Date().getHours();
+$('meal').value=hr<11?'b':hr<16?'l':hr<21?'d':'s';
+
+function dayItems(d){return S.items.filter(function(i){return i.date===d;});}
+function sum(a,k){return a.reduce(function(s,i){return s+(i[k]||0);},0);}
+
+function render(){
+  var d=parse(cur),today=iso(new Date());
+  var fmt=d.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  $('dl').textContent=fmt.charAt(0).toUpperCase()+fmt.slice(1);
+  $('today').hidden=(cur===today);
+  var items=dayItems(cur),t=sum(items,'k'),g=S.goal;
+  $('tot').textContent=Math.round(t);
+  var diff=g-t;
+  $('left').textContent=diff>=0?'осталось '+Math.round(diff):'сверх нормы '+Math.round(-diff);
+  var pct=Math.min(t/g,1);
+  var arc=$('arc');
+  arc.style.strokeDashoffset=314.16*(1-pct);
+  arc.style.stroke=t>g?'var(--warn)':'var(--acc)';
+  $('goal').value=g;
+  var P=sum(items,'p'),F=sum(items,'f'),C=sum(items,'c'),nm=S.norm||{p:g*.2/4,f:g*.3/9,c:g*.5/4};
+  $('macros').innerHTML=[['Белки',P,nm.p],['Жиры',F,nm.f],['Углеводы',C,nm.c]].map(function(m){var pc=Math.round(m[1]/m[2]*100);
+    return '<div class="m">'+m[0]+' <b>'+Math.round(m[1])+' / '+Math.round(m[2])+' г</b> · '+pc+'%<div class="bar"><i style="width:'+Math.min(pc,100)+'%"></i></div></div>';}).join('');
+  var h='';
+  MEALS.forEach(function(m){
+    var li=items.filter(function(i){return i.meal===m[0];});
+    h+='<div class="meal" style="margin-bottom:12px"><h2>'+m[1]+'<span>'+Math.round(sum(li,'k'))+' ккал</span></h2>';
+    if(!li.length){h+='<p class="empty">Пока ничего</p>';}
+    li.forEach(function(i){
+      var mac=(i.p||i.f||i.c)?'Б '+(i.p||0)+' · Ж '+(i.f||0)+' · У '+(i.c||0):'';
+      h+='<div class="it"><div class="n"><div>'+esc(i.name)+'</div>'+(mac?'<small>'+mac+'</small>':'')+'</div><div class="k">'+Math.round(i.k)+'</div><button data-del="'+i.id+'" aria-label="Удалить '+esc(i.name)+'">×</button></div>';
+    });
+    h+='</div>';
+  });
+  $('meals').innerHTML=h;
+  // week
+  var wk='',days=[],i;
+  for(i=6;i>=0;i--){var x=new Date(d);x.setDate(x.getDate()-i);days.push(x);}
+  var tots=days.map(function(x){return sum(dayItems(iso(x)),'k');});
+  var top=Math.max.apply(null,tots.concat([g]));
+  days.forEach(function(x,j){
+    var key=iso(x),hgt=Math.round(tots[j]/top*80);
+    wk+='<div data-d="'+key+'" class="'+(tots[j]>g?'over ':'')+(key===cur?'sel':'')+'"><i style="height:'+hgt+'px"></i>'+x.toLocaleDateString('ru-RU',{weekday:'short'})+'</div>';
+  });
+  $('week').innerHTML=wk;
+  renderWeight();renderHealth();renderMicro(items);
+  // recent names
+  var seen={},opts='';
+  S.items.slice().reverse().forEach(function(it){if(!seen[it.name]&&Object.keys(seen).length<30){seen[it.name]=it;opts+='<option value="'+esc(it.name)+'">';}});
+  $('recent').innerHTML=opts;
+  window._seen=seen;
+}
+
+function shift(n){var d=parse(cur);d.setDate(d.getDate()+n);cur=iso(d);render();}
+$('prev').onclick=function(){shift(-1);};
+$('next').onclick=function(){shift(1);};
+$('today').onclick=function(){cur=iso(new Date());render();};
+$('goal').onchange=function(){var v=Math.round(num(this.value));if(v>=500&&v<=10000){S.goal=v;S.norm=null;save();}render();};
+$('name').addEventListener('change',function(){
+  var s=window._seen&&window._seen[this.value];
+  if(s){$('kcal').value=s.k;$('p').value=s.p||'';$('f').value=s.f||'';$('c').value=s.c||'';}
+});
+$('add').onclick=function(){
+  var name=$('name').value.trim(),k=num($('kcal').value),err=$('err');
+  if(!name||!k){err.textContent=!name?'Введите название блюда.':'Укажите калории больше нуля.';err.hidden=false;return;}
+  err.hidden=true;
+  S.items.push({id:Date.now()+Math.random().toString(36).slice(2,6),date:cur,meal:$('meal').value,name:name,k:k,p:num($('p').value),f:num($('f').value),c:num($('c').value),m:curM});
+  save();
+  ['name','kcal','p','f','c','q'].forEach(function(id){$(id).value='';});
+  $('gr').hidden=true;sel=null;curM=null;
+  render();
+  $('name').focus();
+};
+$('meals').onclick=function(e){
+  var id=e.target.getAttribute&&e.target.getAttribute('data-del');
+  if(id){S.items=S.items.filter(function(i){return String(i.id)!==id;});save();render();}
+};
+$('week').onclick=function(e){
+  var el=e.target.closest&&e.target.closest('[data-d]');
+  if(el){cur=el.getAttribute('data-d');render();}
+};
+var FOODS="Гречка варёная|110|4.2|1.1|21.3;Рис варёный|130|2.7|0.3|28;Овсяные хлопья сухие|366|12|6.2|61;Овсянка на воде|88|3|1.7|15;Макароны варёные|158|5.5|0.9|31;Картофель варёный|82|2|0.4|17;Картофель жареный|192|2.8|9.5|23;Картофельное пюре|106|2|4.2|15;Булгур варёный|83|3|0.2|18.6;Киноа варёная|120|4.4|1.9|21.3;Хлеб белый|266|8|3|50;Хлеб ржаной|214|6.6|1.2|40;Куриная грудка варёная|137|29.8|1.8|0.5;Куриное бедро запечённое|185|20|11|0;Говядина варёная|254|25.8|16.8|0;Говяжий фарш жареный|250|24|17|0;Лосось|208|20|13|0;Треска варёная|78|17.7|0.7|0;Тунец консервированный|96|22|1|0;Креветки варёные|99|24|0.3|0.2;Яйцо куриное|157|12.7|11.5|0.7;Молоко 2.5%|52|2.8|2.5|4.7;Кефир 1%|40|3|1|4;Йогурт натуральный|66|5|3.2|3.5;Творог 5%|121|17|5|1.8;Творог обезжиренный|71|16|0.6|1.3;Сыр твёрдый|356|26|27|0;Сметана 20%|206|2.8|20|3.2;Сливочное масло|748|0.5|82.5|0.8;Масло растительное|899|0|99.9|0;Банан|96|1.5|0.2|21;Яблоко|52|0.3|0.2|14;Апельсин|47|0.9|0.2|11.8;Груша|57|0.4|0.3|15;Виноград|65|0.6|0.2|16;Клубника|33|0.8|0.4|7.7;Авокадо|160|2|14.7|8.5;Огурец|15|0.8|0.1|2.8;Помидор|18|0.9|0.2|3.9;Морковь|32|1.3|0.1|6.9;Капуста белая|28|1.8|0.1|4.7;Брокколи|34|2.8|0.4|6.6;Перец сладкий|27|1.3|0|5.3;Лук репчатый|40|1.1|0.1|9.3;Кабачок|24|0.6|0.3|4.6;Тыква|26|1|0.1|6.5;Свёкла варёная|49|1.8|0.1|10;Шампиньоны|27|4.3|1|0.1;Чечевица варёная|116|9|0.4|20;Фасоль варёная|127|8.7|0.5|22.8;Хумус|166|8|9.6|14;Тофу|76|8|4.8|1.9;Грецкие орехи|654|15.2|65.2|7;Миндаль|579|21|50|22;Арахис|551|26|45|9.9;Мёд|329|0.8|0|81.5;Сахар|399|0|0|99.8;Шоколад тёмный|540|6.2|35.4|48.2;Шоколад молочный|534|7.7|30|55;Печенье овсяное|437|6.5|14|71;Мороженое пломбир|227|3.2|15|20;Пицца маргарита|250|11|10|30;Пельмени варёные|275|11.9|12.4|29;Борщ|46|1.1|2.2|5.4;Куриный суп|36|2.4|1.5|3.5;Колбаса варёная|257|12.8|22.2|1.5;Сосиски|266|11|24|1.6;Сок апельсиновый|45|0.7|0.2|10.4".split(';').map(function(s){var a=s.split('|');return{n:a[0],k:+a[1],p:+a[2],f:+a[3],c:+a[4]};});
+var sel=null,curM=null;
+FOODS=FOODS.concat("Перловка варёная|109|3.1|0.4|22.2;Пшённая каша на воде|90|3|0.7|17;Манная каша на молоке|98|3|3.2|15;Рис бурый варёный|111|2.6|0.9|23;Кускус варёный|112|3.8|0.2|23;Спагетти цельнозерновые варёные|124|5.3|0.5|25;Рисовая лапша варёная|109|1.8|0.2|25;Гречка сухая|313|12.6|3.3|62;Рис сухой|344|6.7|0.7|78;Макароны сухие|344|11|1.3|70;Мука пшеничная|334|10.3|1.1|68;Хлопья кукурузные|357|7|0.4|84;Гранола|471|10|20|64;Хлебцы цельнозерновые|310|10|2|60;Лаваш|277|9.1|1.2|56;Батон нарезной|262|7.5|2.9|51;Тост белый|265|9|3.2|49;Круассан|406|8.2|21|45;Блины|233|6.1|12.3|26;Сырники жареные|220|17|11|13;Оладьи|230|6|8|33;Вареники с картофелем|181|4.7|3|35;Лазанья|135|7|6|13;Куриная грудка сырая|113|23.6|1.9|0.4;Куриная грудка жареная|170|30|5|0;Куриное бедро сырое|185|16.3|13.1|0;Курица гриль|182|25|9|0;Индейка грудка варёная|135|30|1|0;Индейка филе сырое|114|23.7|1.5|0;Говядина сырая|187|18.9|12.4|0;Свинина жирная сырая|489|11.4|49.3|0;Свиная вырезка|143|21|6|0;Печень говяжья|127|17.9|3.7|5.3;Печень куриная|136|20|5.9|0.7;Куриное сердце|159|15.8|10.3|0.8;Ветчина|270|18|21|0;Бекон|541|37|42|1.4;Куриные наггетсы|296|15|18|18;Котлета говяжья жареная|250|18|17|6;Кролик тушёный|183|21|11|0;Сельдь солёная|217|17.7|16.8|0;Скумбрия|181|18|13|0;Горбуша запечённая|169|21|9|0;Минтай варёный|79|17|1|0;Форель|141|20|6|0;Шпроты в масле|363|17.4|32.4|0.4;Крабовые палочки|94|5|1|15;Кальмар варёный|98|18|2.2|2;Мидии варёные|172|24|4.5|7.4;Икра красная|251|31.6|13.8|0;Сардины в масле консервированные|208|25|11|0;Молоко 3.2%|60|2.9|3.2|4.7;Молоко обезжиренное|34|3.4|0.1|4.8;Ряженка|67|2.9|4|4.2;Простокваша|58|2.9|3.2|4;Сливки 10%|118|3|10|4;Сливки 20%|205|2.8|20|3.7;Творог 9%|159|16.7|9|2;Греческий йогурт 2%|73|10|2|4;Йогурт фруктовый|105|5|2.5|16;Моцарелла|253|18|20|2;Сыр российский|364|23|30|0;Сыр плавленый|262|17|20|3;Брынза|262|17.9|20.1|0;Рикотта|174|11|13|3;Пармезан|392|36|26|0;Баклажан|24|1.2|0.1|4.5;Цветная капуста|30|2.5|0.3|5.4;Брюссельская капуста|43|3.4|0.3|9;Шпинат|23|2.9|0.4|3.6;Салат листовой|14|1.2|0.3|2.3;Редис|20|1.2|0.1|3.4;Сельдерей стебель|14|0.7|0.2|3;Чеснок|143|6.5|0.5|29.9;Кукуруза варёная|96|3.4|1.5|21;Горошек зелёный консервированный|40|2.5|0.2|7.3;Горох варёный|81|5.4|0.4|14;Репа|32|1.5|0.1|6.2;Картофель запечённый|93|2.5|0.1|21;Картофель фри|312|3.4|15|41;Сладкий картофель запечённый|90|2|0.2|21;Маслины|115|0.8|10.7|6.3;Огурцы солёные|11|0.8|0.1|1.7;Квашеная капуста|23|1.8|0.1|4.4;Томатная паста|82|4.8|0.5|16.7;Кетчуп|101|1.8|0.1|23;Майонез|627|2.4|67|3.9;Соевый соус|53|8|0.6|4.9;Манго|60|0.8|0.4|15;Ананас|50|0.5|0.1|13;Киви|61|1.1|0.5|15;Персик|39|0.9|0.3|9.5;Слива|46|0.7|0.3|11;Абрикос|48|1.4|0.4|11;Арбуз|30|0.6|0.2|7.6;Дыня|34|0.8|0.2|8.2;Мандарин|53|0.8|0.3|13;Грейпфрут|42|0.8|0.1|11;Лимон|29|1.1|0.3|9.3;Черника|57|0.7|0.3|14.5;Малина|52|1.2|0.7|12;Вишня|63|1.1|0.4|16;Гранат|83|1.7|1.2|19;Хурма|70|0.6|0.2|19;Изюм|299|3.1|0.5|79;Курага|241|3.4|0.5|63;Финики|282|2.5|0.4|75;Чернослив|240|2.2|0.4|64;Инжир сушёный|249|3.3|0.9|64;Фундук|628|15|61|17;Кешью|553|18|44|30;Фисташки|562|20|45|28;Семечки подсолнечника|584|21|51|20;Семена чиа|486|17|31|42;Семена льна|534|18|42|29;Кунжут|573|18|50|23;Арахисовая паста|588|25|50|20;Кокосовая стружка|660|6.9|65|24;Зефир|299|0.8|0|78;Мармелад|321|0.4|0.1|79;Конфеты шоколадные|510|4|28|59;Пряники|364|4.8|2.8|77;Варенье|263|0.3|0.2|69;Сгущённое молоко|320|7.2|8.5|56;Кола|42|0|0|10.6;Сок яблочный|46|0.5|0.1|11;Пиво|43|0.5|0|3.6;Вино красное сухое|85|0.1|0|2.6;Протеиновый батончик|370|30|12|36;Протеин сывороточный порошок|400|80|6|7;Плов с курицей|180|7|8|20;Щи|33|1.7|1.7|3;Макароны по-флотски|180|9|7|21;Омлет|184|9.6|14.3|1.8;Яичница|243|14|20|1;Греческий салат|107|2|9|5;Оливье|180|5|14|8;Винегрет|78|1.4|4.8|8;Суши-ролл|140|5|1|28".split(';').map(function(s){var a=s.split('|');return{n:a[0],k:+a[1],p:+a[2],f:+a[3],c:+a[4]};}));
+var MN={};
+"Гречка варёная~0,0,0,0.3,0.06,0.04,0.1,14,0,10,0.8,51,88,0.6;Рис варёный~0,0,0,0.04,0.02,0.01,0.04,3,0,10,0.2,12,35,0.5;Овсяные хлопья сухие~0,0,0,0.4,0.76,0.14,0.12,56,0,54,4.7,177,429,4;Картофель варёный~0,13,0,0.01,0.1,0.02,0.3,9,0,8,0.3,23,328,0.3;Куриная грудка варёная~6,0,0.1,0.3,0.06,0.1,0.6,4,0.3,15,1,29,220,1;Говядина варёная~0,0,0.2,0.2,0.05,0.2,0.3,8,2.5,10,2.6,20,300,6;Лосось~40,4,11,3.5,0.2,0.4,0.6,26,3.2,12,0.3,27,360,0.4;Треска варёная~12,1,1,0.6,0.08,0.1,0.3,8,1,14,0.5,32,230,0.5;Яйцо куриное~160,0,2,1,0.07,0.46,0.17,47,1.1,56,1.8,12,138,1.3;Молоко 2.5%~30,1,0.1,0.1,0.04,0.17,0.04,5,0.4,120,0,12,150,0.4;Кефир 1%~20,1,0,0,0.04,0.17,0.05,8,0.4,120,0.1,12,150,0.4;Творог 5%~45,0.5,0.1,0.1,0.04,0.3,0.1,35,1,164,0.4,23,112,0.4;Сыр твёрдый~270,0,0.5,0.5,0.03,0.4,0.1,30,1.5,900,0.2,28,100,3.5;Сливочное масло~650,0,1.5,2.3,0,0.1,0,3,0.2,24,0,2,24,0.1;Банан~3,9,0,0.1,0.03,0.07,0.37,20,0,5,0.3,27,358,0.15;Яблоко~3,5,0,0.2,0.02,0.03,0.04,3,0,6,0.1,5,107,0.04;Апельсин~11,53,0,0.2,0.09,0.04,0.06,30,0,40,0.1,10,181,0.07;Клубника~1,59,0,0.3,0.02,0.02,0.05,24,0,16,0.4,13,153,0.1;Авокадо~7,10,0,2.1,0.07,0.13,0.26,81,0,12,0.6,29,485,0.6;Огурец~5,3,0,0.03,0.03,0.03,0.04,7,0,16,0.3,13,147,0.2;Помидор~42,14,0,0.5,0.04,0.02,0.08,15,0,10,0.3,11,237,0.2;Морковь~835,6,0,0.7,0.07,0.06,0.14,19,0,33,0.3,12,320,0.2;Брокколи~31,89,0,0.8,0.07,0.12,0.18,63,0,47,0.7,21,316,0.4;Перец сладкий~157,128,0,1.6,0.05,0.09,0.29,46,0,10,0.4,12,211,0.25;Грецкие орехи~1,1,0,0.7,0.34,0.15,0.54,98,0,98,2.9,158,441,3.1;Миндаль~0,0,0,25,0.2,1.1,0.14,44,0,269,3.7,270,733,3.1;Шпинат~469,28,0,2,0.08,0.19,0.2,194,0,99,2.7,79,558,0.5;Печень говяжья~4968,1.3,1.2,0.6,0.19,2.8,0.9,253,60,5,6.5,18,313,4;Чечевица варёная~0,1.5,0,0.1,0.17,0.07,0.18,181,0,19,3.3,36,369,1.3;Фасоль варёная~0,1,0,0.03,0.16,0.06,0.12,130,0,28,2.2,45,350,1;Тофу~0,0.1,0,0,0.16,0.1,0.07,15,0,350,5.4,30,120,0.8;Шампиньоны~0,2,0.2,0,0.08,0.4,0.1,17,0,3,0.5,9,318,0.5;Капуста белая~5,37,0,0.15,0.06,0.04,0.12,43,0,40,0.5,12,170,0.2;Свёкла варёная~2,3,0,0,0.03,0.04,0.07,80,0,16,0.8,23,305,0.35;Хлеб ржаной~0,0,0,0.3,0.18,0.1,0.07,28,0,50,2.5,40,166,0.7;Йогурт натуральный~30,0.5,0,0,0.04,0.2,0.05,10,0.4,120,0.1,12,155,0.6;Креветки варёные~54,0,0.1,1.3,0.03,0.03,0.1,3,1.1,64,0.5,35,260,1.6;Тунец консервированный~20,0,4,0.4,0.03,0.07,0.3,5,2.2,10,1,27,200,0.7;Лук репчатый~0,7,0,0.02,0.05,0.03,0.12,19,0,23,0.2,10,146,0.2;Кабачок~10,17,0,0.12,0.05,0.14,0.16,24,0,16,0.4,18,262,0.3;Тыква~426,9,0,0.4,0.05,0.1,0.06,16,0,21,0.8,12,340,0.3;Сельдь солёная~30,1,4,1.2,0.04,0.27,0.3,10,13,66,1.2,32,250,1;Скумбрия~50,0.4,16,1.5,0.18,0.31,0.4,1,19,12,1.6,76,314,0.6;Киви~4,93,0,1.5,0.03,0.03,0.06,25,0,34,0.3,17,312,0.14;Манго~54,36,0,0.9,0.03,0.04,0.12,43,0,11,0.2,10,168,0.1;Брюссельская капуста~38,85,0,0.9,0.14,0.09,0.22,61,0,42,1.4,23,389,0.4;Цветная капуста~0,48,0,0.1,0.05,0.06,0.18,57,0,22,0.4,15,299,0.3;Курага~180,1,0,4.3,0.1,0.07,0.1,10,0,55,2.7,32,1162,0.4;Изюм~0,2,0,0.1,0.1,0.1,0.17,5,0,50,1.9,32,749,0.2;Семечки подсолнечника~3,1.4,0,35,1.5,0.35,1.3,227,0,78,5.3,325,645,5;Семена чиа~0,1.6,0,0.5,0.62,0.17,0,49,0,631,7.7,335,407,4.6;Кешью~0,0.5,0,0.9,0.42,0.06,0.42,25,0,37,6.7,292,660,5.8;Черника~3,10,0,0.6,0.04,0.04,0.05,6,0,6,0.3,6,77,0.2;Малина~2,26,0,0.9,0.03,0.04,0.06,21,0,25,0.7,22,151,0.4;Сардины в масле консервированные~32,0,4.8,2,0.08,0.23,0.17,10,8.9,382,2.9,39,397,1.3;Мидии варёные~90,13,0,0,0.16,0.21,0.05,42,24,26,4,37,268,1.6;Пармезан~200,0,0.5,0.2,0.03,0.4,0.1,7,1.2,1184,0.8,44,92,2.8".split(';').forEach(function(r){var a=r.split('~');MN[a[0]]=a[1].split(',').map(Number);});
+FOODS.forEach(function(x){if(MN[x.n])x.m=MN[x.n];});
+var NUTR=[['A','Витамин A','мкг',900,'Зрение, кожа, иммунитет.','печень, морковь, тыква, яйца, сливочное масло'],['C','Витамин C','мг',90,'Иммунитет, усвоение железа.','сладкий перец, киви, цитрусовые, брокколи'],['D','Витамин D','мкг',15,'Усвоение кальция, здоровье костей.','жирная рыба, яйца, печень'],['E','Витамин E','мг',15,'Антиоксидант, защита клеток.','орехи, семечки, растительные масла'],['B1','Витамин B1 (тиамин)','мг',1.5,'Энергетический обмен, нервы.','крупы, бобовые, свинина'],['B2','Витамин B2 (рибофлавин)','мг',1.8,'Обмен веществ, кожа, зрение.','молочные продукты, яйца, печень'],['B6','Витамин B6','мг',2,'Белковый обмен, нервная система.','курица, рыба, картофель, бананы'],['B9','Витамин B9 (фолат)','мкг',400,'Кроветворение, деление клеток.','зелень, бобовые, печень'],['B12','Витамин B12','мкг',3,'Кроветворение, нервы.','мясо, рыба, яйца, молочные продукты'],['Ca','Кальций','мг',1000,'Кости, зубы, мышцы.','молочные продукты, сыр, кунжут, сардины'],['Fe','Железо','мг',14,'Гемоглобин и перенос кислорода. Норма условная: у мужчин около 10, у женщин около 18 мг.','печень, говядина, бобовые, шпинат'],['Mg','Магний','мг',400,'Мышцы и нервная система.','орехи, семечки, крупы, шпинат'],['K','Калий','мг',3500,'Работа сердца, водный баланс.','картофель, бананы, бобовые, курага'],['Zn','Цинк','мг',12,'Иммунитет, заживление.','мясо, семечки, сыр, бобовые']];
+$('mref').innerHTML=NUTR.map(function(u){return '<div class="it"><div class="n"><div>'+u[1]+' · '+u[3]+' '+u[2]+' в день</div><small>'+u[4]+' Где найти: '+u[5]+'.</small></div></div>';}).join('');
+function fm(v){return v<10?+v.toFixed(1):Math.round(v);}
+function renderMicro(items){
+  var tot=NUTR.map(function(){return 0;}),n=0;
+  items.forEach(function(i){if(i.m){n++;i.m.forEach(function(v,j){tot[j]+=v;});}});
+  $('mcov').textContent=n?'Учтено записей: '+n+' из '+items.length+'. Нормы для взрослого, ориентировочные.':'Считаются по продуктам из базы. Нормы для взрослого, ориентировочные.';
+  $('mn').className=n?'mgrid':'';
+  $('mn').innerHTML=n?NUTR.map(function(u,j){var pc=Math.round(tot[j]/u[3]*100);return '<div class="m">'+u[1]+' <b>'+fm(tot[j])+' '+u[2]+'</b> · '+pc+'%<div class="bar"><i style="width:'+Math.min(pc,100)+'%"></i></div></div>';}).join(''):'<p class="empty">Добавьте продукт из базы, и здесь появятся витамины и минералы.</p>';
+}
+function fillFromSel(){
+  if(!sel)return;
+  var g=num($('g').value)||100,r=g/100;
+  $('name').value=sel.n+', '+g+' г';
+  $('kcal').value=Math.round(sel.k*r);
+  $('p').value=+(sel.p*r).toFixed(1);
+  $('f').value=+(sel.f*r).toFixed(1);
+  $('c').value=+(sel.c*r).toFixed(1);
+  curM=sel.m?sel.m.map(function(v){return v*r;}):null;
+}
+$('q').oninput=function(){
+  var q=this.value.trim().toLowerCase(),h='';
+  if(q){
+    var L=window._L=allFoods(),r=L.filter(function(x){return x.n.toLowerCase().indexOf(q)>-1;}).slice(0,8);
+    h=r.length?r.map(function(x){return '<button class="pick" data-i="'+L.indexOf(x)+'"><span>'+(x.mine?'★ ':'')+esc(x.n)+'</span><small>'+x.k+' ккал / 100 г</small></button>';}).join(''):'<p class="empty">Не нашлось. Введите калории вручную ниже.</p>';
+  }
+  $('res').innerHTML=h;
+};
+$('res').onclick=function(e){
+  var b=e.target.closest('.pick');if(!b)return;
+  sel=window._L[+b.getAttribute('data-i')];
+  $('gr').hidden=false;$('g').value=100;
+  $('per').textContent='на 100 г: Б '+sel.p+' · Ж '+sel.f+' · У '+sel.c;
+  $('res').innerHTML='';$('q').value=sel.n;
+  fillFromSel();
+};
+$('g').oninput=fillFromSel;
+
+var lastW=null;
+function renderWeight(){
+  var w=S.weights.slice().sort(function(a,b){return a.date<b.date?-1:1;});
+  if(lastW!==cur){
+    var cw=w.filter(function(x){return x.date===cur;})[0]||{};
+    $('wk').value=cw.kg||'';$('ww').value=cw.waist||'';$('wh').value=cw.hips||'';$('wc').value=cw.chest||'';
+    lastW=cur;
+  }
+  var pts=w.filter(function(x){return x.kg;}).slice(-30),sm=[];
+  if(pts.length){
+    var last=pts[pts.length-1],t='Последний вес: '+last.kg+' кг';
+    if(pts.length>1){var df=+(last.kg-pts[0].kg).toFixed(1);t+=', '+(df>0?'+':'')+df+' кг за период';}
+    sm.push(t);
+  }
+  [['waist','Талия'],['hips','Бёдра'],['chest','Грудь']].forEach(function(m){
+    for(var i=w.length-1;i>=0;i--){if(w[i][m[0]]){sm.push(m[1]+' '+w[i][m[0]]+' см');break;}}
+  });
+  $('wsum').textContent=sm.length?sm.join(' · '):'Пока нет записей.';
+  var h='';
+  if(pts.length>1){
+    var ks=pts.map(function(x){return x.kg;}),mn=Math.min.apply(null,ks),mx=Math.max.apply(null,ks),rg=(mx-mn)||1,n=pts.length;
+    var xy=pts.map(function(x,i){return [34+i*(256/(n-1)),95-(x.kg-mn)/rg*80];});
+    h='<svg viewBox="0 0 300 110" role="img" aria-label="График веса"><polyline fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" points="'+xy.map(function(p){return p[0].toFixed(1)+','+p[1].toFixed(1);}).join(' ')+'"/>'+xy.map(function(p){return '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3" fill="var(--acc)"/>';}).join('')+'<text x="0" y="18" font-size="10" style="fill:var(--mute)">'+mx+'</text><text x="0" y="98" font-size="10" style="fill:var(--mute)">'+mn+'</text></svg>';
+  }
+  $('wchart').innerHTML=h;
+}
+$('wsave').onclick=function(){
+  var kg=num($('wk').value),wa=num($('ww').value),hi=num($('wh').value),ch=num($('wc').value),er=$('werr');
+  if(!kg&&!wa&&!hi&&!ch){er.textContent='Введите вес или хотя бы один замер.';er.hidden=false;return;}
+  er.hidden=true;
+  S.weights=S.weights.filter(function(x){return x.date!==cur;});
+  S.weights.push({date:cur,kg:kg,waist:wa,hips:hi,chest:ch});
+  save();render();
+};
+var TABS=['food','health'];
+document.querySelector('.tabs').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var t=b.getAttribute('data-t');
+  TABS.forEach(function(k){$('t-'+k).hidden=k!==t;});
+  Array.prototype.forEach.call(this.children,function(x){x.className=x===b?'on':'';x.setAttribute('aria-pressed',String(x===b));});
+};
+
+$('ncalc').onclick=function(){
+  var a=num($('na').value),h=num($('nh').value),w=num($('nw').value),er=$('nerr');
+  if(!a||!h||!w){er.textContent='Заполните возраст, рост и вес.';er.hidden=false;return;}
+  er.hidden=true;
+  var bmr=10*w+6.25*h-5*a+($('ns').value==='m'?5:-161);
+  var k=Math.round(bmr*parseFloat($('nact').value)*parseFloat($('ngoal').value)/10)*10;
+  k=Math.max(k,1200);
+  S.goal=k;S.norm={p:k*.2/4,f:k*.3/9,c:k*.5/4};save();
+  $('nres').textContent='Норма: '+k+' ккал · Б '+Math.round(S.norm.p)+' · Ж '+Math.round(S.norm.f)+' · У '+Math.round(S.norm.c)+' г';
+  render();
+};
+
+
+function renderHealth(){
+  var hl=S.health.filter(function(x){return x.date===cur;}).sort(function(a,b){return a.time<b.time?-1:1;});
+  $('hl').innerHTML=hl.length?hl.map(function(x){
+    var d=[];if(x.sys)d.push('давление '+x.sys+'/'+x.dia);if(x.pulse)d.push('пульс '+x.pulse);if(x.glu)d.push('сахар '+x.glu);
+    return '<div class="it"><div class="n"><div>'+d.join(' · ')+'</div><small>'+x.time+'</small></div><button data-hdel="'+x.id+'" aria-label="Удалить запись">×</button></div>';
+  }).join(''):'<p class="empty">В этот день записей нет.</p>';
+}
+$('hadd').onclick=function(){
+  var s=num($('hs').value),d=num($('hd').value),p=num($('hp').value),g=num($('hg').value),er=$('herr');
+  if(!s&&!d&&!p&&!g){er.textContent='Введите хотя бы одно значение.';er.hidden=false;return;}
+  if(!!s!==!!d){er.textContent='Укажите оба значения давления: верхнее и нижнее.';er.hidden=false;return;}
+  er.hidden=true;
+  S.health.push({id:Date.now()+Math.random().toString(36).slice(2,6),date:cur,time:new Date().toTimeString().slice(0,5),sys:s,dia:d,pulse:p,glu:g});
+  save();['hs','hd','hp','hg'].forEach(function(id){$(id).value='';});render();
+};
+$('hl').onclick=function(e){
+  var id=e.target.getAttribute&&e.target.getAttribute('data-hdel');
+  if(id){S.health=S.health.filter(function(x){return String(x.id)!==id;});save();render();}
+};
+function allFoods(){return S.custom.map(function(x){return {n:x.n,k:x.k,p:x.p,f:x.f,c:x.c,mine:1};}).concat(FOODS);}
+function renderMine(){
+  $('mlist').innerHTML=S.custom.length?S.custom.map(function(x){return '<div class="it"><div class="n"><div>★ '+esc(x.n)+'</div><small>'+x.k+' ккал · Б '+x.p+' · Ж '+x.f+' · У '+x.c+' на 100 г</small></div><button data-mdel="'+x.id+'" aria-label="Удалить '+esc(x.n)+'">×</button></div>';}).join(''):'';
+}
+$('madd').onclick=function(){
+  var nm=$('mnm').value.trim(),k=num($('mk').value),er=$('merr');
+  if(!nm||!k){er.textContent=!nm?'Введите название продукта.':'Укажите калории на 100 г.';er.hidden=false;return;}
+  er.hidden=true;
+  var it={id:Date.now()+Math.random().toString(36).slice(2,6),n:nm,k:k,p:num($('mp').value),f:num($('mf').value),c:num($('mc').value)};
+  S.custom=S.custom.filter(function(x){return x.n.toLowerCase()!==nm.toLowerCase();});
+  S.custom.unshift(it);save();
+  ['mnm','mk','mp','mf','mc'].forEach(function(id){$(id).value='';});
+  renderMine();
+  if($('q').value)$('q').oninput();
+};
+$('mlist').onclick=function(e){
+  var id=e.target.getAttribute&&e.target.getAttribute('data-mdel');
+  if(id){S.custom=S.custom.filter(function(x){return String(x.id)!==id;});save();renderMine();if($('q').value)$('q').oninput();}
+};
+renderMine();
+render();
+})();
+</script>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+try{if(navigator.storage&&navigator.storage.persist){navigator.storage.persist();}}catch(e){}
+</script>
+</body>
+</html>
