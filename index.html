@@ -128,9 +128,10 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
   <section class="card">
     <h3>Добавить еду</h3>
     <div class="form">
+      <p class="note" style="text-align:left;margin:0">Найдите продукт, выберите его в списке и укажите вес порции в граммах. Калории и БЖУ посчитаются сами. Если продукта нет в базе, введите значения вручную ниже.</p>
       <div><label for="q">Найти в базе продуктов</label><input id="q" type="search" placeholder="Гречка, яйцо, банан…" autocomplete="off"></div>
       <div id="res"></div>
-      <div id="gr" class="row2" hidden><div><label for="g">Вес порции, г</label><input id="g" type="number" inputmode="decimal" min="1" value="100"></div><div id="per" style="align-self:end;font-size:13px;color:var(--mute)"></div></div>
+      <div id="gr" class="row2" hidden><div><label for="g">Вес порции, г</label><input id="g" type="number" inputmode="decimal" min="1" value="100"></div><div id="per" style="grid-column:1/-1;font-size:13px;color:var(--mute)"></div></div>
       <div class="row2">
         <div><label for="meal">Приём пищи</label>
           <select id="meal"><option value="b">Завтрак</option><option value="b2">Второй завтрак</option><option value="l">Обед</option><option value="a">Полдник</option><option value="d">Ужин</option><option value="s">Перекус</option></select></div>
@@ -314,6 +315,7 @@ function fillFromSel(){
   $('p').value=+(sel.p*r).toFixed(1);
   $('f').value=+(sel.f*r).toFixed(1);
   $('c').value=+(sel.c*r).toFixed(1);
+  $('per').textContent='На 100 г: Б '+sel.p+' · Ж '+sel.f+' · У '+sel.c+'. В порции '+g+' г: '+Math.round(sel.k*r)+' ккал.';
   curM=sel.m?sel.m.map(function(v){return v*r;}):null;
 }
 $('q').oninput=function(){
@@ -331,6 +333,7 @@ $('res').onclick=function(e){
   $('per').textContent='на 100 г: Б '+sel.p+' · Ж '+sel.f+' · У '+sel.c;
   $('res').innerHTML='';$('q').value=sel.n;
   fillFromSel();
+  $('g').focus();$('g').select();
 };
 $('g').oninput=fillFromSel;
 
